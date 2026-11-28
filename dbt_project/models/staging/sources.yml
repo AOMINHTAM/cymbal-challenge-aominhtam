@@ -1,0 +1,57 @@
+version: 2
+
+sources:
+  - name: cymbal_pets
+    database: "{{ env_var('GCP_PROJECT_ID', 'cymbal-pets-placeholder') }}"
+    schema: cymbal_pets
+    description: "Raw analytical tables and external tables in BigQuery for Cymbal Pets."
+    tables:
+      - name: orders
+        description: "Order header table (~1.9M historical orders + B2B orders)."
+        columns:
+          - name: order_id
+            description: "Unique identifier of each order."
+          - name: customer_id
+            description: "Foreign key referencing customer in Cloud SQL."
+          - name: order_date
+            description: "Order date (timestamp/date)."
+          - name: order_type
+            description: "Channel/order classification (e.g., Online, In-Store, B2B-Wholesale)."
+          - name: promo_code
+            description: "Promotional code applied to the order, if any."
+      - name: order_items
+        description: "Order line-item table. Note: price is total line-item price (unit_price * quantity)."
+        columns:
+          - name: order_item_id
+            description: "Unique identifier of each line item."
+          - name: order_id
+            description: "Foreign key referencing orders.order_id."
+          - name: product_id
+            description: "Foreign key referencing products.product_id."
+          - name: quantity
+            description: "Quantity of units purchased in this line item."
+          - name: price
+            description: "Total line-item revenue (already multiplied by quantity and net of item discount)."
+      - name: promo_events_ext
+        description: "External table over gs://<PROJECT_ID>-cymbal-pets-raw/promo_events.json."
+        columns:
+          - name: promo_id
+            description: "Unique promotional campaign identifier."
+          - name: promo_code
+            description: "Promo code string matching orders.promo_code."
+          - name: campaign_name
+            description: "Marketing campaign display name."
+          - name: discount_type
+            description: "Discount mechanism (percentage or fixed_amount)."
+          - name: discount_value
+            description: "Numeric discount amount or percentage."
+          - name: start_date
+            description: "Campaign start date (YYYY-MM-DD)."
+          - name: end_date
+            description: "Campaign end date (YYYY-MM-DD)."
+          - name: target_segment
+            description: "Intended customer segment (e.g., All, B2B, Loyalty Members)."
+          - name: min_order_quantity
+            description: "Minimum item quantity rule for promo eligibility."
+          - name: status
+            description: "Campaign lifecycle status."

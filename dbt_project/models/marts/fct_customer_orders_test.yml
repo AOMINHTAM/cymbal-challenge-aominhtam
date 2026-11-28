@@ -1,0 +1,82 @@
+unit_tests:
+  - name: test_fct_customer_orders_prevents_promo_fanout
+    description: "Verify 1:N duplicate promo_events records do not fan out order_id rows or inflate net_revenue."
+    model: fct_customer_orders
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('stg_orders')
+        rows:
+          - order_id: 1001
+            customer_id: 100001
+            is_guest_order: false
+            order_date: "2025-01-15"
+            order_type: "B2B-Wholesale"
+            payment_method: "Invoice"
+            shipping_address_city: null
+            store_id: null
+            promo_code: "BIZWELCOME"
+            has_promo: true
+            customer_type: "Business"
+            customer_signup_date: "2025-01-05"
+            loyalty_member: false
+            is_b2b_order: true
+            customer_segment: "B2B"
+            line_item_count: 1
+            total_units: 1
+            net_revenue: 32.40
+          - order_id: 1002
+            customer_id: 20001
+            is_guest_order: false
+            order_date: "2025-01-15"
+            order_type: "Online"
+            payment_method: "Credit Card"
+            shipping_address_city: "Austin"
+            store_id: null
+            promo_code: null
+            has_promo: false
+            customer_type: "Individual"
+            customer_signup_date: "2024-05-10"
+            loyalty_member: true
+            is_b2b_order: false
+            customer_segment: "B2C"
+            line_item_count: 2
+            total_units: 2
+            net_revenue: 84.20
+      - input: source('cymbal_pets', 'promo_events_ext')
+        rows:
+          - promo_id: "PROMO-BIZ-01"
+            promo_code: "BIZWELCOME"
+            campaign_name: "B2B Welcome Offer Wave 1"
+            discount_type: "fixed_amount"
+            discount_value: 15
+            start_date: "2025-01-01"
+            end_date: "2025-01-31"
+            target_segment: "B2B"
+            min_order_quantity: 1
+            status: "active"
+          - promo_id: "PROMO-BIZ-02"
+            promo_code: "BIZWELCOME"
+            campaign_name: "B2B Welcome Offer Wave 2"
+            discount_type: "fixed_amount"
+            discount_value: 15
+            start_date: "2025-02-01"
+            end_date: "2025-02-28"
+            target_segment: "B2B"
+            min_order_quantity: 1
+            status: "active"
+    expect:
+      rows:
+        - order_id: 1001
+          customer_id: 100001
+          is_b2b_order: true
+          customer_segment: "B2B"
+          net_revenue: 32.40
+          promo_id: "PROMO-BIZ-02"
+        - order_id: 1002
+          customer_id: 20001
+          is_b2b_order: false
+          customer_segment: "B2C"
+          net_revenue: 84.20
+          promo_id: null

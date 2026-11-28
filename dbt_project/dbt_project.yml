@@ -1,0 +1,31 @@
+name: 'cymbal_pets'
+version: '1.0.0'
+config-version: 2
+
+profile: 'cymbal_pets'
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+vars:
+  gcp_project_id: "{{ env_var('GCP_PROJECT_ID', 'gen-lang-client-0575563774') }}"
+  raw_dataset: "cymbal_pets"
+  cloudsql_connection: "{{ env_var('GCP_PROJECT_ID', 'gen-lang-client-0575563774') }}.us.cymbal-pets-cloudsql"
+  analysis_start_date: "2024-01-01"
+
+models:
+  cymbal_pets:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: incremental
+    semantic:
+      +materialized: table

@@ -1,0 +1,162 @@
+version: 2
+
+models:
+  - name: metricflow_time_spine
+    description: "Daily calendar time spine for MetricFlow semantic queries."
+    time_spine:
+      standard_granularity_column: date_day
+    columns:
+      - name: date_day
+        description: "Calendar date at day granularity."
+        granularity: day
+
+semantic_models:
+  - name: customer_orders
+    description: "Semantic model over fct_customer_orders at 1-row-per-order grain."
+    model: ref('fct_customer_orders')
+    defaults:
+      agg_time_dimension: order_date
+
+    entities:
+      - name: order_id
+        type: primary
+        expr: order_id
+      - name: customer
+        type: foreign
+        expr: customer_id
+
+    dimensions:
+      - name: order_date
+        type: time
+        type_params:
+          time_granularity: day
+      - name: customer_segment
+        type: categorical
+      - name: is_b2b_order
+        type: categorical
+      - name: order_type
+        type: categorical
+      - name: promo_code
+        type: categorical
+      - name: has_promo
+        type: categorical
+
+    measures:
+      - name: total_net_revenue
+        description: "Sum of net revenue across all orders."
+        agg: sum
+        expr: net_revenue
+      - name: retail_net_revenue
+        description: "Sum of net revenue restricted to B2C retail orders."
+        agg: sum
+        expr: CASE WHEN NOT is_b2b_order THEN net_revenue ELSE 0 END
+      - name: b2b_net_revenue
+        description: "Sum of net revenue restricted to B2B wholesale orders."
+        agg: sum
+        expr: CASE WHEN is_b2b_order THEN net_revenue ELSE 0 END
+      - name: total_orders
+        description: "Count of distinct orders."
+        agg: count
+        expr: order_id
+      - name: retail_orders
+        description: "Count of B2C retail orders."
+        agg: sum
+        expr: CASE WHEN NOT is_b2b_order THEN 1 ELSE 0 END
+      - name: b2b_orders
+        description: "Count of B2B wholesale orders."
+        agg: sum
+        expr: CASE WHEN is_b2b_order THEN 1 ELSE 0 END
+      - name: promo_orders
+        description: "Count of orders with a promotional code applied."
+        agg: sum
+        expr: CASE WHEN has_promo THEN 1 ELSE 0 END
+
+metrics:
+  - name: net_revenue
+    label: "Net Revenue"
+    description: "Total net revenue across all customer segments."
+    type: simple
+    type_params:
+      measure: total_net_revenue
+
+  - name: retail_net_revenue_metric
+    label: "Retail Net Revenue (B2C)"
+    description: "Net revenue from B2C retail orders."
+    type: simple
+    type_params:
+      measure: retail_net_revenue
+
+  - name: b2b_net_revenue_metric
+    label: "B2B Net Revenue"
+    description: "Net revenue from B2B wholesale orders."
+    type: simple
+    type_params:
+      measure: b2b_net_revenue
+
+  - name: total_orders_metric
+    label: "Total Orders"
+    description: "Total distinct orders."
+    type: simple
+    type_params:
+      measure: total_orders
+
+  - name: retail_orders_metric
+    label: "Retail Orders (B2C)"
+    description: "Total B2C retail orders."
+    type: simple
+    type_params:
+      measure: retail_orders
+
+  - name: b2b_orders_metric
+    label: "B2B Orders"
+    description: "Total B2B wholesale orders."
+    type: simple
+    type_params:
+      measure: b2b_orders
+
+  - name: promo_orders_metric
+    label: "Promo Orders"
+    description: "Total orders with a promo code applied."
+    type: simple
+    type_params:
+      measure: promo_orders
+
+  - name: overall_aov
+    label: "Overall AOV"
+    description: "Overall Average Order Value across all orders (SUM(net_revenue) / COUNT(order_id))."
+    type: ratio
+    type_params:
+      numerator: net_revenue
+      denominator: total_orders_metric
+
+  - name: retail_aov
+    label: "Retail AOV (B2C)"
+    description: "Standardized Retail Average Order Value excluding B2B wholesale distortion."
+    type: ratio
+    type_params:
+      numerator: retail_net_revenue_metric
+      denominator: retail_orders_metric
+
+  - name: b2b_aov
+    label: "B2B Wholesale AOV"
+    description: "Average Order Value for B2B wholesale / Business orders."
+    type: ratio
+    type_params:
+      numerator: b2b_net_revenue_metric
+      denominator: b2b_orders_metric
+
+  - name: b2b_order_share
+    label: "B2B Order Share"
+    description: "Share of total orders originating from B2B accounts."
+    type: ratio
+    type_params:
+      numerator: b2b_orders_metric
+      denominator: total_orders_metric
+
+  - name: promo_rate
+    label: "Promo Adoption Rate"
+    description: "Percentage of orders using any promotional code."
+    type: ratio
+    type_params:
+      numerator: promo_orders_metric
+      denominator: total_orders_metric

@@ -1,0 +1,68 @@
+version: 2
+
+models:
+  - name: stg_customers
+    description: "Cleaned operational customer profiles fetched from Cloud SQL Postgres."
+    columns:
+      - name: customer_id
+        description: "Primary key for customer."
+        data_tests:
+          - unique
+          - not_null
+      - name: customer_type
+        description: "Customer classification ('Individual' or 'Business')."
+
+  - name: stg_orders
+    description: "Order-grain staging table combining BigQuery orders/order_items with Cloud SQL B2B classification."
+    columns:
+      - name: order_id
+        description: "Primary key at 1-row-per-order grain."
+        data_tests:
+          - unique
+          - not_null
+      - name: is_b2b_order
+        description: "Boolean flag identifying B2B wholesale or Business account orders."
+        data_tests:
+          - not_null
+
+  - name: fct_customer_orders
+    description: "Core order-grain fact mart partitioned by order_date and clustered by (is_b2b_order, customer_id). Protected against 1:N promo_events fan-out."
+    columns:
+      - name: order_id
+        description: "Unique order identifier (strict 1-row-per-order grain)."
+        data_tests:
+          - unique
+          - not_null
+      - name: customer_id
+        description: "Customer identifier (nullable for in-store / guest checkout orders)."
+      - name: is_guest_order
+        description: "TRUE when customer_id is NULL (anonymous/guest checkout order)."
+        data_tests:
+          - not_null
+      - name: order_date
+        description: "Order date (partition key)."
+        data_tests:
+          - not_null
+      - name: is_b2b_order
+        description: "TRUE when order_type is B2B-Wholesale or customer_type is Business."
+        data_tests:
+          - not_null
+      - name: customer_segment
+        description: "Standardized segment label ('B2B' or 'B2C')."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['B2B', 'B2C']
+      - name: net_revenue
+        description: "Total order net revenue aggregated from order_items.price."
+        data_tests:
+          - not_null
+      - name: has_promo
+        description: "TRUE if a promotional code was applied to the order."
+        data_tests:
+          - not_null
+      - name: promo_code
+        description: "Normalized uppercase promo code, if present."
+      - name: campaign_name
+        description: "Deduplicated marketing campaign name from GCS promo_events.json."

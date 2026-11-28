@@ -1,0 +1,5 @@
+=== TASK 01: sql/01_metrics_check.sql DRY RUN ===
+Query successfully validated. Assuming the tables are not modified, running this query will process 128994122 bytes of data.
+
+=== TASK 04: sql/04_forecast.sql DRY RUN ===
+Query successfully validated. Assuming the tables are not modified, running this query will process upper bound of 42038098 bytes of data.
